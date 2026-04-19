@@ -158,7 +158,7 @@
 
     // Обработка результата входа
     auth.getRedirectResult().catch(e => {
-        alert("Ошибка входа: " + e.message);
+        alert("Ошибка входа : " + e.message);
     });
 
     auth.onAuthStateChanged(user => {
