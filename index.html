@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Cursed Messenger Ultra</title>
+    
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+    
+    <style>
+        :root {
+            --bg: #f0f2f5;
+            --panel: #ffffff;
+            --text: #1c1e21;
+            --primary: #0084ff;
+            --secondary: #65676b;
+            --my-msg: #0084ff;
+            --other-msg: #e4e6eb;
+        }
+
+        @media (prefers-color-scheme: dark) {
+            :root {
+                --bg: #18191a;
+                --panel: #242526;
+                --text: #e4e6eb;
+                --other-msg: #3a3b3c;
+            }
+        }
+
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+        html, body { height: 100dvh; margin: 0; padding: 0; background: var(--bg); color: var(--text); font-family: -apple-system, system-ui, sans-serif; overflow: hidden; }
+
+        /* Экраны */
+        .screen { display: none; height: 100%; flex-direction: column; }
+        .active { display: flex; }
+
+        header {
+            padding: env(safe-area-inset-top) 15px 15px;
+            background: var(--panel);
+            border-bottom: 1px solid rgba(0,0,0,0.1);
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            font-weight: bold;
+        }
+
+        /* Экран Логина */
+        #login-screen { justify-content: center; align-items: center; text-align: center; gap: 20px; }
+        .google-btn { background: white; color: #757575; padding: 12px 24px; border-radius: 4px; border: 1px solid #ddd; font-weight: bold; cursor: pointer; display: flex; align-items: center; gap: 10px; }
+
+        /* Главный экран (Список чатов) */
+        .search-box { padding: 10px 15px; background: var(--panel); }
+        .search-box input { width: 100%; padding: 10px; border-radius: 10px; border: none; background: var(--bg); color: var(--text); }
+        
+        #user-list { flex: 1; overflow-y: auto; padding: 10px; }
+        .user-item { display: flex; align-items: center; gap: 15px; padding: 12px; background: var(--panel); border-radius: 12px; margin-bottom: 8px; cursor: pointer; }
+        .user-item img { width: 45px; height: 45px; border-radius: 50%; background: #ccc; }
+
+        /* Экран Чата */
+        #chat-area { flex: 1; overflow-y: auto; padding: 15px; display: flex; flex-direction: column; gap: 10px; }
+        .msg { max-width: 80%; padding: 10px 14px; border-radius: 18px; font-size: 16px; position: relative; }
+        .sent { align-self: flex-end; background: var(--my-msg); color: white; }
+        .received { align-self: flex-start; background: var(--other-msg); color: var(--text); }
+
+        .input-container { padding: 10px 15px calc(10px + env(safe-area-inset-bottom)); background: var(--panel); display: flex; gap: 10px; border-top: 1px solid rgba(0,0,0,0.1); }
+        .input-container input { flex: 1; padding: 12px; border-radius: 20px; border: none; background: var(--bg); color: var(--text); outline: none; }
+        
+        .back-btn { cursor: pointer; display: flex; align-items: center; }
+        svg { fill: var(--text); width: 24px; height: 24px; }
+    </style>
+</head>
+<body>
+
+    <div id="login-screen" class="screen active">
+        <h1>Cursed Messenger</h1>
+        <p>Для продолжения войдите в аккаунт</p>
+        <button class="google-btn" onclick="login()">
+            <img src="https://upload.wikimedia.org/wikipedia/commons/5/53/Google_%22G%22_Logo.svg" width="20">
+            Войти через Google
+        </button>
+    </div>
+
+    <div id="main-screen" class="screen">
+        <header>
+            <span id="my-name">Мессенджер</span>
+            <button onclick="logout()" style="margin-left: auto; background: none; border: none; color: var(--primary);">Выйти</button>
+        </header>
+        <div class="search-box">
+            <input type="text" id="user-search" placeholder="Поиск людей..." oninput="searchUsers(this.value)">
+        </div>
+        <div id="user-list">
+            </div>
+    </div>
+
+    <div id="chat-screen" class="screen">
+        <header>
+            <div class="back-btn" onclick="showMain()">
+                <svg viewBox="0 0 24 24"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/></svg>
+            </div>
+            <span id="chat-with-name">Чат</span>
+        </header>
+        <div id="chat-area"></div>
+        <div class="input-container">
+            <input type="text" id="m-input" placeholder="Сообщение...">
+            <button onclick="sendMessage()" style="background: var(--primary); border: none; border-radius: 50%; width: 40px; height: 40px; cursor: pointer;">
+                <svg viewBox="0 0 24 24" style="fill: white; width: 18px;"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"></path></svg>
+            </button>
+        </div>
+    </div>
+
+<script>
+    const firebaseConfig = {
+        apiKey: "AIzaSyDaAuZrX4g9TNum0N9CN9EPDjcq4Lwy0ro",
+        authDomain: "cursed-e62a0.firebaseapp.com",
+        projectId: "cursed-e62a0",
+        storageBucket: "cursed-e62a0.firebasestorage.app",
+        messagingSenderId: "674641421900",
+        appId: "1:674641421900:web:498425306cffede603f6e9",
+        measurementId: "G-TCN3KKJ94M",
+        databaseURL: "https://cursed-e62a0-default-rtdb.firebaseio.com"
+    };
+
+    firebase.initializeApp(firebaseConfig);
+    const auth = firebase.auth();
+    const db = firebase.database();
+
+    let currentUser = null;
+    let activeChatId = null;
+
+    // --- ЛОГИКА АВТОРИЗАЦИИ ---
+    function login() {
+        const provider = new firebase.auth.GoogleAuthProvider();
+        auth.signInWithPopup(provider);
+    }
+
+    function logout() { auth.signOut(); location.reload(); }
+
+    auth.onAuthStateChanged(user => {
+        if (user) {
+            currentUser = user;
+            // Сохраняем пользователя в базу данных
+            db.ref('users/' + user.uid).set({
+                name: user.displayName,
+                photo: user.photoURL,
+                email: user.email
+            });
+            showMain();
+        } else {
+            showScreen('login-screen');
+        }
+    });
+
+    // --- НАВИГАЦИЯ ---
+    function showScreen(id) {
+        document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+        document.getElementById(id).classList.add('active');
+    }
+
+    function showMain() {
+        showScreen('main-screen');
+        loadUsers();
+    }
+
+    // --- ПОИСК И СПИСОК ЛЮДЕЙ ---
+    function loadUsers(filter = '') {
+        const list = document.getElementById('user-list');
+        db.ref('users').once('value', snap => {
+            list.innerHTML = '';
+            snap.forEach(child => {
+                const user = child.val();
+                if (child.key === currentUser.uid) return; // Себя не показываем
+                if (filter && !user.name.toLowerCase().includes(filter.toLowerCase())) return;
+
+                const item = document.createElement('div');
+                item.className = 'user-item';
+                item.onclick = () => openChat(child.key, user.name);
+                item.innerHTML = `
+                    <img src="${user.photo || ''}">
+                    <div>
+                        <div style="font-weight: bold;">${user.name}</div>
+                        <div style="font-size: 12px; color: var(--secondary);">Нажми, чтобы написать</div>
+                    </div>
+                `;
+                list.appendChild(item);
+            });
+        });
+    }
+
+    function searchUsers(val) { loadUsers(val); }
+
+    // --- ЛОГИКА ЧАТА ---
+    function openChat(targetUid, name) {
+        // Создаем уникальный ID чата из двух UID (всегда одинаковый для этой пары)
+        activeChatId = currentUser.uid < targetUid ? 
+            currentUser.uid + '_' + targetUid : targetUid + '_' + currentUser.uid;
+        
+        document.getElementById('chat-with-name').innerText = name;
+        showScreen('chat-screen');
+        loadMessages();
+    }
+
+    function loadMessages() {
+        const chatArea = document.getElementById('chat-area');
+        db.ref('chats/' + activeChatId).off(); // Отключаем старые слушатели
+        chatArea.innerHTML = '';
+
+        db.ref('chats/' + activeChatId).on('child_added', snap => {
+            const m = snap.val();
+            const div = document.createElement('div');
+            div.className = `msg ${m.sender === currentUser.uid ? 'sent' : 'received'}`;
+            div.textContent = m.text;
+            chatArea.appendChild(div);
+            chatArea.scrollTop = chatArea.scrollHeight;
+        });
+    }
+
+    function sendMessage() {
+        const input = document.getElementById('m-input');
+        const text = input.value.trim();
+        if (text && activeChatId) {
+            db.ref('chats/' + activeChatId).push({
+                sender: currentUser.uid,
+                text: text,
+                time: Date.now()
+            });
+            input.value = '';
+        }
+    }
+
+    // Фикс для клавиатуры 2800x1260
+    window.visualViewport?.addEventListener('resize', () => {
+        document.body.style.height = window.visualViewport.height + 'px';
+    });
+</script>
+</body>
+</html>
