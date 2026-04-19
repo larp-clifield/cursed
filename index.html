@@ -3,133 +3,61 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-    <title>Cursed Messenger Elite</title>
+    <title>Cursed Messenger</title>
     
     <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
     
     <style>
-        :root {
-            --bg: #0b0d10;
-            --panel: #161b22;
-            --accent: #0084ff;
-            --text: #f0f6fc;
-            --text-dim: #8b949e;
-            --my-msg: #0084ff;
-            --other-msg: #21262d;
-        }
-
+        :root { --bg: #0b0d10; --panel: #161b22; --accent: #0084ff; --text: #f0f6fc; --my-msg: #0084ff; --other-msg: #21262d; }
         * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; outline: none; }
-        
-        body, html { 
-            height: 100%; height: 100dvh; 
-            margin: 0; padding: 0; 
-            background: var(--bg); color: var(--text); 
-            font-family: -apple-system, BlinkMacSystemFont, sans-serif;
-            overflow: hidden;
-        }
-
-        .screen { display: none; height: 100%; flex-direction: column; animation: fadeIn 0.3s ease; }
+        body, html { height: 100%; margin: 0; background: var(--bg); color: var(--text); font-family: sans-serif; overflow: hidden; }
+        .screen { display: none; height: 100%; flex-direction: column; }
         .active { display: flex; }
-        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
-
-        header {
-            padding: env(safe-area-inset-top) 20px 15px;
-            background: rgba(22, 27, 34, 0.9);
-            backdrop-filter: blur(10px);
-            display: flex; align-items: center; gap: 15px;
-            border-bottom: 1px solid #30363d;
-            z-index: 100;
-        }
-
-        .avatar { width: 42px; height: 42px; border-radius: 50%; object-fit: cover; border: 2px solid var(--accent); }
-
-        .centered-box { flex: 1; display: flex; flex-direction: column; justify-content: center; align-items: center; padding: 40px; text-align: center; }
-        
-        .btn-main { 
-            background: var(--accent); color: white; border: none; 
-            padding: 16px 32px; border-radius: 14px; font-weight: bold; cursor: pointer;
-            width: 100%; max-width: 320px; transition: 0.2s; font-size: 16px;
-        }
-        .btn-main:active { transform: scale(0.98); opacity: 0.9; }
-
-        .input-dark { 
-            background: #0d1117; border: 1px solid #30363d; color: white; 
-            padding: 15px 20px; border-radius: 14px; width: 100%; max-width: 320px;
-            margin: 15px 0; font-size: 16px;
-        }
-
+        header { padding: 15px; background: var(--panel); display: flex; align-items: center; border-bottom: 1px solid #30363d; }
+        .centered { flex: 1; display: flex; flex-direction: column; justify-content: center; align-items: center; padding: 20px; text-align: center; }
+        .btn { background: var(--accent); color: white; border: none; padding: 15px 30px; border-radius: 12px; font-weight: bold; width: 100%; max-width: 300px; cursor: pointer; margin-top: 10px; }
+        .inp { background: #0d1117; border: 1px solid #30363d; color: white; padding: 15px; border-radius: 12px; width: 100%; max-width: 300px; margin-bottom: 10px; }
         #user-list { flex: 1; overflow-y: auto; padding: 10px; }
-        .user-card { 
-            display: flex; align-items: center; gap: 15px; padding: 15px; 
-            background: var(--panel); border-radius: 18px; margin-bottom: 10px;
-            cursor: pointer;
-        }
-
-        #chat-area { flex: 1; overflow-y: auto; padding: 20px; display: flex; flex-direction: column; gap: 12px; }
-        .msg { max-width: 80%; padding: 12px 16px; border-radius: 20px; font-size: 16px; word-wrap: break-word; }
-        .sent { align-self: flex-end; background: var(--my-msg); color: white; border-bottom-right-radius: 4px; }
-        .received { align-self: flex-start; background: var(--other-msg); border-bottom-left-radius: 4px; }
-        
-        .input-bar { 
-            padding: 10px 15px calc(15px + env(safe-area-inset-bottom)); 
-            background: var(--panel); display: flex; gap: 10px;
-        }
-        .input-bar input { flex: 1; background: #0d1117; border: 1px solid #30363d; color: white; padding: 14px 20px; border-radius: 25px; font-size: 16px; }
-
-        .back-btn { background: none; border: none; color: var(--accent); font-size: 28px; cursor: pointer; }
+        .user-card { display: flex; align-items: center; gap: 12px; padding: 12px; background: var(--panel); border-radius: 12px; margin-bottom: 8px; cursor: pointer; }
+        #chat-area { flex: 1; overflow-y: auto; padding: 15px; display: flex; flex-direction: column; gap: 8px; }
+        .msg { max-width: 80%; padding: 10px 14px; border-radius: 18px; font-size: 15px; }
+        .sent { align-self: flex-end; background: var(--my-msg); }
+        .received { align-self: flex-start; background: var(--other-msg); }
+        .input-bar { padding: 10px; background: var(--panel); display: flex; gap: 10px; }
+        .input-bar input { flex: 1; background: #0d1117; border: 1px solid #30363d; color: white; padding: 12px; border-radius: 20px; }
     </style>
 </head>
 <body>
 
-    <div id="login-screen" class="screen active">
-        <div class="centered-box">
-            <h1 style="font-size: 48px; margin-bottom: 10px;">Cursed</h1>
-            <p style="color: var(--text-dim); margin-bottom: 40px;">Elite Private Messenger</p>
-            <button class="btn-main" onclick="login()">Войти через Google</button>
-        </div>
-    </div>
+    <div id="loading-screen" class="screen active"><div class="centered"><h2>Загрузка...</h2></div></div>
 
     <div id="nick-screen" class="screen">
-        <div class="centered-box">
-            <h2>Твой @никнейм</h2>
-            <p style="color: var(--text-dim);">По нему тебя найдут в поиске (минимум 3 символа)</p>
-            <input type="text" id="new-nick" class="input-dark" placeholder="nickname...">
-            <button class="btn-main" onclick="saveNickname()">Начать общение</button>
+        <div class="centered">
+            <h1>Cursed</h1>
+            <p>Придумай никнейм</p>
+            <input type="text" id="new-nick" class="inp" placeholder="@nickname">
+            <button class="btn" onclick="saveNickname()">Войти</button>
         </div>
     </div>
 
     <div id="main-screen" class="screen">
         <header>
-            <img id="my-avatar" class="avatar" src="">
-            <div>
-                <div id="my-display-name" style="font-weight: bold;">Загрузка...</div>
-                <div id="my-display-nick" style="font-size: 12px; color: var(--text-dim);">@...</div>
-            </div>
-            <button onclick="logout()" style="margin-left: auto; color: #f85149; background:none; border:none;">Выход</button>
+            <b id="my-nick-display">@...</b>
+            <button onclick="auth.signOut().then(()=>location.reload())" style="margin-left:auto; color:red; background:none; border:none;">Выход</button>
         </header>
-        <div style="padding: 15px;">
-            <input type="text" id="search-input" class="input-dark" style="margin:0; width:100%; max-width:none;" placeholder="Поиск по @нику..." oninput="searchUsers(this.value)">
-        </div>
+        <div style="padding:10px;"><input type="text" class="inp" style="max-width:100%" placeholder="Поиск по @нику..." oninput="searchUsers(this.value)"></div>
         <div id="user-list"></div>
     </div>
 
     <div id="chat-screen" class="screen">
-        <header>
-            <button class="back-btn" onclick="showMain()">‹</button>
-            <img id="chat-avatar" class="avatar" src="">
-            <span id="chat-with-name">...</span>
-        </header>
+        <header><button onclick="showScreen('main-screen')" style="background:none; border:none; color:white; font-size:24px; margin-right:10px;">‹</button><b id="chat-with-name">...</b></header>
         <div id="chat-area"></div>
-        <div class="input-bar">
-            <input type="text" id="m-input" placeholder="Сообщение...">
-            <button onclick="sendMessage()" style="background:var(--accent); border:none; border-radius:50%; width:48px; height:48px; color:white;">➤</button>
-        </div>
+        <div class="input-bar"><input type="text" id="m-input" placeholder="Сообщение..."><button onclick="sendMessage()" style="background:var(--accent); border:none; color:white; border-radius:50%; width:40px; height:40px;">➤</button></div>
     </div>
 
 <script>
-    // Твой актуальный конфиг Firebase
     const firebaseConfig = {
         apiKey: "AIzaSyDaAuZrX4g9TNum0N9CN9EPDjcq4Lwy0ro",
         authDomain: "cursed-e62a0.firebaseapp.com",
@@ -137,7 +65,6 @@
         storageBucket: "cursed-e62a0.firebasestorage.app",
         messagingSenderId: "674641421900",
         appId: "1:674641421900:web:498425306cffede603f6e9",
-        measurementId: "G-TCN3KKJ94M",
         databaseURL: "https://cursed-e62a0-default-rtdb.firebaseio.com"
     };
 
@@ -145,147 +72,84 @@
     const auth = firebase.auth();
     const db = firebase.database();
 
-    let currentUser = null;
-    let activeChatId = null;
-
-    // Вход через Google с редиректом
-    function login() {
-        const provider = new firebase.auth.GoogleAuthProvider();
-        auth.signInWithRedirect(provider);
-    }
-
-    function logout() { 
-        auth.signOut().then(() => location.reload()); 
-    }
-
-    // Проверка результата после возврата со страницы Google
-    auth.getRedirectResult().then((result) => {
-        if (result && result.user) {
-            console.log("Успешный вход!");
-        }
-    }).catch(e => {
-        alert("Ошибка входа: " + e.message);
-    });
-
-    // Слушатель статуса пользователя
+    // Автоматический анонимный вход
     auth.onAuthStateChanged(user => {
         if (user) {
-            currentUser = user;
-            checkRegistration();
+            db.ref('users/' + user.uid).once('value', snap => {
+                if (snap.exists() && snap.val().username) {
+                    document.getElementById('my-nick-display').innerText = '@' + snap.val().username;
+                    showScreen('main-screen');
+                } else {
+                    showScreen('nick-screen');
+                }
+            });
         } else {
-            showScreen('login-screen');
+            auth.signInAnonymously().catch(e => alert("Ошибка входа: " + e.message));
         }
     });
 
-    // Проверка наличия никнейма в базе данных
-    function checkRegistration() {
-        db.ref('users/' + currentUser.uid).once('value', snap => {
-            const data = snap.val();
-            if (data && data.username) {
-                document.getElementById('my-avatar').src = currentUser.photoURL;
-                document.getElementById('my-display-name').innerText = currentUser.displayName;
-                document.getElementById('my-display-nick').innerText = '@' + data.username;
-                showMain();
-            } else {
-                showScreen('nick-screen');
-            }
-        });
-    }
-
-    // Сохранение уникального никнейма
     function saveNickname() {
         const nick = document.getElementById('new-nick').value.trim().toLowerCase();
-        if (nick.length < 3) return alert("Никнейм должен быть не короче 3 символов!");
+        if (nick.length < 3) return alert("Ник слишком короткий");
         
         db.ref('usernames/' + nick).once('value', snap => {
-            if (snap.exists()) {
-                alert("Этот ник уже занят!");
-            } else {
-                const updates = {};
-                updates['users/' + currentUser.uid] = {
-                    name: currentUser.displayName,
-                    photo: currentUser.photoURL,
-                    username: nick,
-                    uid: currentUser.uid
-                };
-                updates['usernames/' + nick] = currentUser.uid;
-                
-                db.ref().update(updates).then(() => checkRegistration());
-            }
+            if (snap.exists()) return alert("Этот ник уже занят!");
+            
+            const updates = {};
+            updates['users/' + auth.currentUser.uid] = { username: nick, uid: auth.currentUser.uid };
+            updates['usernames/' + nick] = auth.currentUser.uid;
+            
+            db.ref().update(updates).then(() => location.reload());
         });
     }
 
-    // Поиск пользователя по нику
-    function searchUsers(query) {
-        if (!query.startsWith('@')) return;
-        const target = query.replace('@', '').toLowerCase();
-        if (target.length < 2) return;
-
+    function searchUsers(q) {
+        if (!q.startsWith('@') || q.length < 3) return;
+        const target = q.replace('@', '').toLowerCase();
         db.ref('users').orderByChild('username').startAt(target).endAt(target + '\uf8ff').once('value', snap => {
             const list = document.getElementById('user-list');
             list.innerHTML = '';
             snap.forEach(child => {
                 const u = child.val();
-                if (u.uid === currentUser.uid) return;
-                
+                if (u.uid === auth.currentUser.uid) return;
                 const card = document.createElement('div');
                 card.className = 'user-card';
-                card.onclick = () => openChat(u.uid, u.name, u.photo);
-                card.innerHTML = `
-                    <img src="${u.photo}" class="avatar">
-                    <div>
-                        <div style="font-weight:bold">${u.name}</div>
-                        <div style="color:var(--text-dim);font-size:13px">@${u.username}</div>
-                    </div>
-                `;
+                card.onclick = () => openChat(u.uid, u.username);
+                card.innerHTML = `<b>@${u.username}</b>`;
                 list.appendChild(card);
             });
         });
     }
 
-    // Открытие чата
-    function openChat(targetUid, name, photo) {
-        activeChatId = currentUser.uid < targetUid ? 
-            currentUser.uid + '_' + targetUid : targetUid + '_' + currentUser.uid;
-        
-        document.getElementById('chat-with-name').innerText = name;
-        document.getElementById('chat-avatar').src = photo;
+    let currentChatId = null;
+    function openChat(tid, tname) {
+        currentChatId = auth.currentUser.uid < tid ? auth.currentUser.uid+'_'+tid : tid+'_'+auth.currentUser.uid;
+        document.getElementById('chat-with-name').innerText = '@' + tname;
         showScreen('chat-screen');
-        
         const area = document.getElementById('chat-area');
-        db.ref('chats/' + activeChatId).off();
+        db.ref('chats/' + currentChatId).off();
         area.innerHTML = '';
-        
-        db.ref('chats/' + activeChatId).on('child_added', snap => {
+        db.ref('chats/' + currentChatId).on('child_added', snap => {
             const m = snap.val();
-            const div = document.createElement('div');
-            div.className = `msg ${m.sender === currentUser.uid ? 'sent' : 'received'}`;
-            div.textContent = m.text;
-            area.appendChild(div);
+            const d = document.createElement('div');
+            d.className = `msg ${m.s === auth.currentUser.uid ? 'sent' : 'received'}`;
+            d.textContent = m.t;
+            area.appendChild(d);
             area.scrollTop = area.scrollHeight;
         });
     }
 
-    // Отправка сообщения
     function sendMessage() {
-        const input = document.getElementById('m-input');
-        if (input.value.trim() && activeChatId) {
-            db.ref('chats/' + activeChatId).push({
-                sender: currentUser.uid,
-                text: input.value.trim(),
-                time: Date.now()
-            });
-            input.value = '';
+        const i = document.getElementById('m-input');
+        if (i.value.trim() && currentChatId) {
+            db.ref('chats/' + currentChatId).push({ s: auth.currentUser.uid, t: i.value.trim() });
+            i.value = '';
         }
     }
-    //67
+
     function showScreen(id) {
         document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
         document.getElementById(id).classList.add('active');
-    }
-
-    function showMain() { 
-        showScreen('main-screen'); 
     }
 </script>
 </body>
