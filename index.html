@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-    <title>Cursed Messenger Ultra</title>
+    <title>Cursed Messenger Elite</title>
     
     <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
@@ -11,102 +11,125 @@
     
     <style>
         :root {
-            --bg: #f0f2f5;
-            --panel: #ffffff;
-            --text: #1c1e21;
-            --primary: #0084ff;
-            --secondary: #65676b;
+            --bg: #0b0d10;
+            --panel: #161b22;
+            --accent: #0084ff;
+            --text: #f0f6fc;
+            --text-dim: #8b949e;
             --my-msg: #0084ff;
-            --other-msg: #e4e6eb;
+            --other-msg: #21262d;
         }
 
-        @media (prefers-color-scheme: dark) {
-            :root {
-                --bg: #18191a;
-                --panel: #242526;
-                --text: #e4e6eb;
-                --other-msg: #3a3b3c;
-            }
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; outline: none; }
+        
+        body, html { 
+            height: 100%; height: 100dvh; 
+            margin: 0; padding: 0; 
+            background: var(--bg); color: var(--text); 
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            overflow: hidden;
         }
-
-        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-        html, body { height: 100dvh; margin: 0; padding: 0; background: var(--bg); color: var(--text); font-family: -apple-system, system-ui, sans-serif; overflow: hidden; }
 
         /* Экраны */
-        .screen { display: none; height: 100%; flex-direction: column; }
+        .screen { display: none; height: 100%; flex-direction: column; animation: fadeIn 0.3s ease; }
         .active { display: flex; }
 
+        @keyframes fadeIn { from { opacity: 0; transform: scale(0.98); } to { opacity: 1; transform: scale(1); } }
+
+        /* Шапка */
         header {
-            padding: env(safe-area-inset-top) 15px 15px;
-            background: var(--panel);
-            border-bottom: 1px solid rgba(0,0,0,0.1);
-            display: flex;
-            align-items: center;
-            gap: 15px;
-            font-weight: bold;
+            padding: env(safe-area-inset-top) 20px 15px;
+            background: rgba(22, 27, 34, 0.8);
+            backdrop-filter: blur(10px);
+            display: flex; align-items: center; gap: 15px;
+            border-bottom: 1px solid #30363d;
+            z-index: 100;
         }
 
-        /* Экран Логина */
-        #login-screen { justify-content: center; align-items: center; text-align: center; gap: 20px; }
-        .google-btn { background: white; color: #757575; padding: 12px 24px; border-radius: 4px; border: 1px solid #ddd; font-weight: bold; cursor: pointer; display: flex; align-items: center; gap: 10px; }
+        .avatar { width: 40px; height: 40px; border-radius: 50%; object-fit: cover; border: 2px solid var(--accent); }
 
-        /* Главный экран (Список чатов) */
-        .search-box { padding: 10px 15px; background: var(--panel); }
-        .search-box input { width: 100%; padding: 10px; border-radius: 10px; border: none; background: var(--bg); color: var(--text); }
-        
+        /* Экран Логина и Регистрации Ника */
+        .centered-box { flex: 1; display: flex; flex-direction: column; justify-content: center; align-items: center; padding: 40px; text-align: center; }
+        .input-dark { 
+            background: #0d1117; border: 1px solid #30363d; color: white; 
+            padding: 15px 20px; border-radius: 12px; width: 100%; max-width: 300px;
+            margin: 15px 0; font-size: 16px;
+        }
+        .btn-main { 
+            background: var(--accent); color: white; border: none; 
+            padding: 15px 30px; border-radius: 12px; font-weight: bold; cursor: pointer;
+            width: 100%; max-width: 300px; transition: 0.2s;
+        }
+
+        /* Список чатов / Поиск */
+        .search-area { padding: 15px; border-bottom: 1px solid #30363d; }
         #user-list { flex: 1; overflow-y: auto; padding: 10px; }
-        .user-item { display: flex; align-items: center; gap: 15px; padding: 12px; background: var(--panel); border-radius: 12px; margin-bottom: 8px; cursor: pointer; }
-        .user-item img { width: 45px; height: 45px; border-radius: 50%; background: #ccc; }
+        .user-card { 
+            display: flex; align-items: center; gap: 15px; padding: 12px; 
+            background: var(--panel); border-radius: 16px; margin-bottom: 10px;
+            transition: 0.2s; cursor: pointer;
+        }
+        .user-card:active { transform: scale(0.97); background: #21262d; }
 
-        /* Экран Чата */
-        #chat-area { flex: 1; overflow-y: auto; padding: 15px; display: flex; flex-direction: column; gap: 10px; }
-        .msg { max-width: 80%; padding: 10px 14px; border-radius: 18px; font-size: 16px; position: relative; }
-        .sent { align-self: flex-end; background: var(--my-msg); color: white; }
-        .received { align-self: flex-start; background: var(--other-msg); color: var(--text); }
-
-        .input-container { padding: 10px 15px calc(10px + env(safe-area-inset-bottom)); background: var(--panel); display: flex; gap: 10px; border-top: 1px solid rgba(0,0,0,0.1); }
-        .input-container input { flex: 1; padding: 12px; border-radius: 20px; border: none; background: var(--bg); color: var(--text); outline: none; }
+        /* Чат */
+        #chat-area { flex: 1; overflow-y: auto; padding: 20px; display: flex; flex-direction: column; gap: 12px; }
+        .msg { max-width: 75%; padding: 12px 16px; border-radius: 20px; line-height: 1.5; font-size: 16px; }
+        .sent { align-self: flex-end; background: var(--my-msg); border-bottom-right-radius: 4px; }
+        .received { align-self: flex-start; background: var(--other-msg); border-bottom-left-radius: 4px; }
         
-        .back-btn { cursor: pointer; display: flex; align-items: center; }
-        svg { fill: var(--text); width: 24px; height: 24px; }
+        .input-bar { 
+            padding: 10px 15px calc(10px + env(safe-area-inset-bottom)); 
+            background: var(--panel); display: flex; gap: 10px; align-items: center;
+        }
+        .input-bar input { flex: 1; background: #0d1117; border: 1px solid #30363d; color: white; padding: 12px 18px; border-radius: 25px; }
+
+        .back-btn { background: none; border: none; color: var(--accent); font-size: 24px; cursor: pointer; padding: 5px; }
     </style>
 </head>
 <body>
 
     <div id="login-screen" class="screen active">
-        <h1>Cursed Messenger</h1>
-        <p>Для продолжения войдите в аккаунт</p>
-        <button class="google-btn" onclick="login()">
-            <img src="https://upload.wikimedia.org/wikipedia/commons/5/53/Google_%22G%22_Logo.svg" width="20">
-            Войти через Google
-        </button>
+        <div class="centered-box">
+            <h1 style="font-size: 42px; margin-bottom: 10px;">Cursed</h1>
+            <p style="color: var(--text-dim); margin-bottom: 30px;">Next-gen private messenger</p>
+            <button class="btn-main" onclick="login()">Войти через Google</button>
+        </div>
+    </div>
+
+    <div id="nick-screen" class="screen">
+        <div class="centered-box">
+            <h2>Создайте ваш @никнейм</h2>
+            <p style="color: var(--text-dim);">По этому нику вас смогут найти другие</p>
+            <input type="text" id="new-nick" class="input-dark" placeholder="nickname...">
+            <button class="btn-main" onclick="saveNickname()">Начать общение</button>
+        </div>
     </div>
 
     <div id="main-screen" class="screen">
         <header>
-            <span id="my-name">Мессенджер</span>
-            <button onclick="logout()" style="margin-left: auto; background: none; border: none; color: var(--primary);">Выйти</button>
-        </header>
-        <div class="search-box">
-            <input type="text" id="user-search" placeholder="Поиск людей..." oninput="searchUsers(this.value)">
-        </div>
-        <div id="user-list">
+            <img id="my-avatar" class="avatar" src="">
+            <div>
+                <div id="my-display-name" style="font-weight: bold;">Имя</div>
+                <div id="my-display-nick" style="font-size: 12px; color: var(--text-dim);">@nick</div>
             </div>
+            <button onclick="logout()" style="margin-left: auto; background: none; border: none; color: #f85149;">Выйти</button>
+        </header>
+        <div class="search-area">
+            <input type="text" id="search-input" class="input-dark" style="margin: 0; max-width: 100%;" placeholder="Поиск по @нику..." oninput="searchUsers(this.value)">
+        </div>
+        <div id="user-list"></div>
     </div>
 
     <div id="chat-screen" class="screen">
         <header>
-            <div class="back-btn" onclick="showMain()">
-                <svg viewBox="0 0 24 24"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/></svg>
-            </div>
-            <span id="chat-with-name">Чат</span>
+            <button class="back-btn" onclick="showMain()">←</button>
+            <img id="chat-avatar" class="avatar" src="">
+            <span id="chat-with-name">Имя</span>
         </header>
         <div id="chat-area"></div>
-        <div class="input-container">
+        <div class="input-bar">
             <input type="text" id="m-input" placeholder="Сообщение...">
-            <button onclick="sendMessage()" style="background: var(--primary); border: none; border-radius: 50%; width: 40px; height: 40px; cursor: pointer;">
-                <svg viewBox="0 0 24 24" style="fill: white; width: 18px;"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"></path></svg>
-            </button>
+            <button onclick="sendMessage()" style="background: var(--accent); border: none; border-radius: 50%; width: 45px; height: 45px; color: white; font-size: 20px;">➤</button>
         </div>
     </div>
 
@@ -129,107 +152,136 @@
     let currentUser = null;
     let activeChatId = null;
 
-    // --- ЛОГИКА АВТОРИЗАЦИИ ---
+    // Авторизация
     function login() {
         const provider = new firebase.auth.GoogleAuthProvider();
-        auth.signInWithPopup(provider);
+        auth.signInWithRedirect(provider);
     }
 
     function logout() { auth.signOut(); location.reload(); }
 
+    auth.getRedirectResult().catch(e => alert(e.message));
+
     auth.onAuthStateChanged(user => {
         if (user) {
             currentUser = user;
-            // Сохраняем пользователя в базу данных
-            db.ref('users/' + user.uid).set({
-                name: user.displayName,
-                photo: user.photoURL,
-                email: user.email
-            });
-            showMain();
+            checkUserRegistration();
         } else {
             showScreen('login-screen');
         }
     });
 
-    // --- НАВИГАЦИЯ ---
-    function showScreen(id) {
-        document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
-        document.getElementById(id).classList.add('active');
+    // Проверка, есть ли у пользователя ник
+    function checkUserRegistration() {
+        db.ref('users/' + currentUser.uid).once('value', snap => {
+            const data = snap.val();
+            if (data && data.username) {
+                document.getElementById('my-avatar').src = currentUser.photoURL;
+                document.getElementById('my-display-name').innerText = data.name;
+                document.getElementById('my-display-nick').innerText = '@' + data.username;
+                showMain();
+            } else {
+                showScreen('nick-screen');
+            }
+        });
     }
 
-    function showMain() {
-        showScreen('main-screen');
-        loadUsers();
+    // Сохранение уникального ника
+    function saveNickname() {
+        const nick = document.getElementById('new-nick').value.trim().toLowerCase();
+        if (nick.length < 3) return alert("Ник слишком короткий!");
+        
+        // Проверяем занятость ника
+        db.ref('usernames/' + nick).once('value', snap => {
+            if (snap.exists()) {
+                alert("Этот ник уже занят!");
+            } else {
+                const updates = {};
+                updates['users/' + currentUser.uid] = {
+                    name: currentUser.displayName,
+                    photo: currentUser.photoURL,
+                    username: nick,
+                    uid: currentUser.uid
+                };
+                updates['usernames/' + nick] = currentUser.uid;
+                
+                db.ref().update(updates).then(() => checkUserRegistration());
+            }
+        });
     }
 
-    // --- ПОИСК И СПИСОК ЛЮДЕЙ ---
-    function loadUsers(filter = '') {
-        const list = document.getElementById('user-list');
-        db.ref('users').once('value', snap => {
+    // Поиск
+    function searchUsers(query) {
+        if (!query.startsWith('@')) return;
+        const nick = query.replace('@', '').toLowerCase();
+        if (nick.length < 2) return;
+
+        db.ref('users').orderByChild('username').startAt(nick).endAt(nick + '\uf8ff').once('value', snap => {
+            const list = document.getElementById('user-list');
             list.innerHTML = '';
             snap.forEach(child => {
-                const user = child.val();
-                if (child.key === currentUser.uid) return; // Себя не показываем
-                if (filter && !user.name.toLowerCase().includes(filter.toLowerCase())) return;
-
-                const item = document.createElement('div');
-                item.className = 'user-item';
-                item.onclick = () => openChat(child.key, user.name);
-                item.innerHTML = `
-                    <img src="${user.photo || ''}">
+                const u = child.val();
+                if (u.uid === currentUser.uid) return;
+                
+                const card = document.createElement('div');
+                card.className = 'user-card';
+                card.onclick = () => openChat(u.uid, u.name, u.photo);
+                card.innerHTML = `
+                    <img src="${u.photo}" class="avatar">
                     <div>
-                        <div style="font-weight: bold;">${user.name}</div>
-                        <div style="font-size: 12px; color: var(--secondary);">Нажми, чтобы написать</div>
+                        <div style="font-weight:bold">${u.name}</div>
+                        <div style="color:var(--text-dim);font-size:13px">@${u.username}</div>
                     </div>
                 `;
-                list.appendChild(item);
+                list.appendChild(card);
             });
         });
     }
 
-    function searchUsers(val) { loadUsers(val); }
-
-    // --- ЛОГИКА ЧАТА ---
-    function openChat(targetUid, name) {
-        // Создаем уникальный ID чата из двух UID (всегда одинаковый для этой пары)
+    function openChat(targetUid, name, photo) {
         activeChatId = currentUser.uid < targetUid ? 
             currentUser.uid + '_' + targetUid : targetUid + '_' + currentUser.uid;
         
         document.getElementById('chat-with-name').innerText = name;
+        document.getElementById('chat-avatar').src = photo;
         showScreen('chat-screen');
         loadMessages();
     }
 
     function loadMessages() {
-        const chatArea = document.getElementById('chat-area');
-        db.ref('chats/' + activeChatId).off(); // Отключаем старые слушатели
-        chatArea.innerHTML = '';
-
+        const area = document.getElementById('chat-area');
+        db.ref('chats/' + activeChatId).off();
+        area.innerHTML = '';
         db.ref('chats/' + activeChatId).on('child_added', snap => {
             const m = snap.val();
             const div = document.createElement('div');
             div.className = `msg ${m.sender === currentUser.uid ? 'sent' : 'received'}`;
             div.textContent = m.text;
-            chatArea.appendChild(div);
-            chatArea.scrollTop = chatArea.scrollHeight;
+            area.appendChild(div);
+            area.scrollTop = area.scrollHeight;
         });
     }
 
     function sendMessage() {
         const input = document.getElementById('m-input');
-        const text = input.value.trim();
-        if (text && activeChatId) {
+        if (input.value.trim()) {
             db.ref('chats/' + activeChatId).push({
                 sender: currentUser.uid,
-                text: text,
+                text: input.value.trim(),
                 time: Date.now()
             });
             input.value = '';
         }
     }
 
-    // Фикс для клавиатуры 2800x1260
+    function showScreen(id) {
+        document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+        document.getElementById(id).classList.add('active');
+    }
+
+    function showMain() { showScreen('main-screen'); }
+
+    // Фикс высоты для 2800x1260
     window.visualViewport?.addEventListener('resize', () => {
         document.body.style.height = window.visualViewport.height + 'px';
     });
