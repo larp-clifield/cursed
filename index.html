@@ -40,6 +40,7 @@
             backdrop-filter: blur(10px);
             display: flex; align-items: center; gap: 15px;
             border-bottom: 1px solid #30363d;
+            z-index: 100;
         }
 
         .avatar { width: 42px; height: 42px; border-radius: 50%; object-fit: cover; border: 2px solid var(--accent); }
@@ -85,16 +86,16 @@
     <div id="login-screen" class="screen active">
         <div class="centered-box">
             <h1 style="font-size: 48px; margin-bottom: 10px;">Cursed</h1>
-            <p style="color: var(--text-dim); margin-bottom: 40px;">Private Messenger</p>
-            <button class="btn-main" onclick="login()">Войти через Google </button>
+            <p style="color: var(--text-dim); margin-bottom: 40px;">Elite Private Messenger</p>
+            <button class="btn-main" onclick="login()">Войти через Google</button>
         </div>
     </div>
 
     <div id="nick-screen" class="screen">
         <div class="centered-box">
-            <h2>Твой уникальный ник</h2>
-            <p style="color: var(--text-dim);">По нему тебя найдут в поиске</p>
-            <input type="text" id="new-nick" class="input-dark" placeholder="например: killer777">
+            <h2>Твой @никнейм</h2>
+            <p style="color: var(--text-dim);">По нему тебя найдут в поиске (минимум 3 символа)</p>
+            <input type="text" id="new-nick" class="input-dark" placeholder="nickname...">
             <button class="btn-main" onclick="saveNickname()">Начать общение</button>
         </div>
     </div>
@@ -128,7 +129,7 @@
     </div>
 
 <script>
-    // КОНФИГ ИЗ ТВОЕГО СКРИНШОТА
+    // Твой актуальный конфиг Firebase
     const firebaseConfig = {
         apiKey: "AIzaSyDaAuZrX4g9TNum0N9CN9EPDjcq4Lwy0ro",
         authDomain: "cursed-e62a0.firebaseapp.com",
@@ -137,7 +138,6 @@
         messagingSenderId: "674641421900",
         appId: "1:674641421900:web:498425306cffede603f6e9",
         measurementId: "G-TCN3KKJ94M",
-        // URL БАЗЫ ИЗ СКРИНШОТА
         databaseURL: "https://cursed-e62a0-default-rtdb.firebaseio.com"
     };
 
@@ -148,35 +148,43 @@
     let currentUser = null;
     let activeChatId = null;
 
-    // Вход с редиректом (лучше для мобилок)
+    // Вход через Google с редиректом
     function login() {
         const provider = new firebase.auth.GoogleAuthProvider();
         auth.signInWithRedirect(provider);
     }
 
-    function logout() { auth.signOut().then(() => location.reload()); }
+    function logout() { 
+        auth.signOut().then(() => location.reload()); 
+    }
 
-    // Обработка результата входа
-    auth.getRedirectResult().catch(e => {
-        alert("Ошибка входа : " + e.message);
+    // Проверка результата после возврата со страницы Google
+    auth.getRedirectResult().then((result) => {
+        if (result && result.user) {
+            console.log("Успешный вход!");
+        }
+    }).catch(e => {
+        alert("Ошибка входа: " + e.message);
     });
 
+    // Слушатель статуса пользователя
     auth.onAuthStateChanged(user => {
         if (user) {
             currentUser = user;
-            checkUser();
+            checkRegistration();
         } else {
             showScreen('login-screen');
         }
     });
 
-    function checkUser() {
+    // Проверка наличия никнейма в базе данных
+    function checkRegistration() {
         db.ref('users/' + currentUser.uid).once('value', snap => {
-            const val = snap.val();
-            if (val && val.username) {
+            const data = snap.val();
+            if (data && data.username) {
                 document.getElementById('my-avatar').src = currentUser.photoURL;
                 document.getElementById('my-display-name').innerText = currentUser.displayName;
-                document.getElementById('my-display-nick').innerText = '@' + val.username;
+                document.getElementById('my-display-nick').innerText = '@' + data.username;
                 showMain();
             } else {
                 showScreen('nick-screen');
@@ -184,47 +192,62 @@
         });
     }
 
+    // Сохранение уникального никнейма
     function saveNickname() {
         const nick = document.getElementById('new-nick').value.trim().toLowerCase();
-        if (nick.length < 3) return alert("Ник слишком короткий");
+        if (nick.length < 3) return alert("Никнейм должен быть не короче 3 символов!");
         
         db.ref('usernames/' + nick).once('value', snap => {
-            if (snap.exists()) return alert("Этот ник уже занят!");
-            
-            const updates = {};
-            updates['users/' + currentUser.uid] = {
-                name: currentUser.displayName,
-                photo: currentUser.photoURL,
-                username: nick,
-                uid: currentUser.uid
-            };
-            updates['usernames/' + nick] = currentUser.uid;
-            
-            db.ref().update(updates).then(() => checkUser());
+            if (snap.exists()) {
+                alert("Этот ник уже занят!");
+            } else {
+                const updates = {};
+                updates['users/' + currentUser.uid] = {
+                    name: currentUser.displayName,
+                    photo: currentUser.photoURL,
+                    username: nick,
+                    uid: currentUser.uid
+                };
+                updates['usernames/' + nick] = currentUser.uid;
+                
+                db.ref().update(updates).then(() => checkRegistration());
+            }
         });
     }
 
-    function searchUsers(q) {
-        if (!q.startsWith('@') || q.length < 3) return;
-        const target = q.replace('@', '').toLowerCase();
-        
+    // Поиск пользователя по нику
+    function searchUsers(query) {
+        if (!query.startsWith('@')) return;
+        const target = query.replace('@', '').toLowerCase();
+        if (target.length < 2) return;
+
         db.ref('users').orderByChild('username').startAt(target).endAt(target + '\uf8ff').once('value', snap => {
             const list = document.getElementById('user-list');
             list.innerHTML = '';
             snap.forEach(child => {
                 const u = child.val();
                 if (u.uid === currentUser.uid) return;
+                
                 const card = document.createElement('div');
                 card.className = 'user-card';
                 card.onclick = () => openChat(u.uid, u.name, u.photo);
-                card.innerHTML = `<img src="${u.photo}" class="avatar"><div><b>${u.name}</b><br><small>@${u.username}</small></div>`;
+                card.innerHTML = `
+                    <img src="${u.photo}" class="avatar">
+                    <div>
+                        <div style="font-weight:bold">${u.name}</div>
+                        <div style="color:var(--text-dim);font-size:13px">@${u.username}</div>
+                    </div>
+                `;
                 list.appendChild(card);
             });
         });
     }
 
-    function openChat(tid, name, photo) {
-        activeChatId = currentUser.uid < tid ? currentUser.uid+'_'+tid : tid+'_'+currentUser.uid;
+    // Открытие чата
+    function openChat(targetUid, name, photo) {
+        activeChatId = currentUser.uid < targetUid ? 
+            currentUser.uid + '_' + targetUid : targetUid + '_' + currentUser.uid;
+        
         document.getElementById('chat-with-name').innerText = name;
         document.getElementById('chat-avatar').src = photo;
         showScreen('chat-screen');
@@ -232,21 +255,27 @@
         const area = document.getElementById('chat-area');
         db.ref('chats/' + activeChatId).off();
         area.innerHTML = '';
+        
         db.ref('chats/' + activeChatId).on('child_added', snap => {
             const m = snap.val();
-            const d = document.createElement('div');
-            d.className = `msg ${m.s === currentUser.uid ? 'sent' : 'received'}`;
-            d.textContent = m.t;
-            area.appendChild(d);
+            const div = document.createElement('div');
+            div.className = `msg ${m.sender === currentUser.uid ? 'sent' : 'received'}`;
+            div.textContent = m.text;
+            area.appendChild(div);
             area.scrollTop = area.scrollHeight;
         });
     }
 
+    // Отправка сообщения
     function sendMessage() {
-        const i = document.getElementById('m-input');
-        if (i.value.trim() && activeChatId) {
-            db.ref('chats/' + activeChatId).push({ s: currentUser.uid, t: i.value.trim() });
-            i.value = '';
+        const input = document.getElementById('m-input');
+        if (input.value.trim() && activeChatId) {
+            db.ref('chats/' + activeChatId).push({
+                sender: currentUser.uid,
+                text: input.value.trim(),
+                time: Date.now()
+            });
+            input.value = '';
         }
     }
 
@@ -254,8 +283,10 @@
         document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
         document.getElementById(id).classList.add('active');
     }
-    function showMain() { showScreen('main-screen'); }
-</script>
 
+    function showMain() { 
+        showScreen('main-screen'); 
+    }
+</script>
 </body>
 </html>
