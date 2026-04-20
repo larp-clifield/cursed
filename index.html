@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-    <title>Cursed Messenger</title>
+    <title>Cursed Messenger Pro</title>
     
     <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
@@ -11,105 +11,114 @@
     
     <style>
         :root {
-            --bg: #0b0d10;
-            --panel: #161b22;
-            --accent: #0084ff;
-            --danger: #ff4d4d;
-            --text: #f0f6fc;
-            --text-dim: #8b949e;
-            --my-msg: #0084ff;
-            --other-msg: #21262d;
+            --bg: #0d1117; --panel: #161b22; --accent: #238636; --danger: #da3633;
+            --text: #c9d1d9; --text-dim: #8b949e; --my-msg: #21262d; --other-msg: #30363d;
         }
 
         * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; outline: none; }
-        body, html { height: 100%; margin: 0; background: var(--bg); color: var(--text); font-family: sans-serif; overflow: hidden; }
+        body, html { height: 100%; margin: 0; background: var(--bg); color: var(--text); font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; overflow: hidden; }
         
-        .screen { display: none; height: 100%; flex-direction: column; }
+        .screen { display: none; height: 100%; flex-direction: column; transition: opacity 0.3s ease; }
         .active { display: flex; }
 
         header {
-            padding: 15px 20px;
-            background: var(--panel);
-            display: flex; align-items: center;
-            border-bottom: 1px solid #30363d;
-            gap: 15px;
+            padding: 12px 20px; background: var(--panel); display: flex; align-items: center;
+            border-bottom: 1px solid #30363d; gap: 12px; z-index: 10;
         }
 
         .centered { flex: 1; display: flex; flex-direction: column; justify-content: center; align-items: center; padding: 30px; text-align: center; }
         
-        .btn { background: var(--accent); color: white; border: none; padding: 14px; border-radius: 12px; font-weight: bold; cursor: pointer; width: 100%; max-width: 300px; margin-top: 10px; }
+        .btn { 
+            background: var(--accent); color: white; border: none; padding: 14px; border-radius: 8px; 
+            font-weight: 600; cursor: pointer; width: 100%; max-width: 300px; margin-top: 10px;
+            transition: filter 0.2s;
+        }
+        .btn:active { filter: brightness(1.2); }
         .btn-danger { background: var(--danger); }
-        .btn-secondary { background: #30363d; }
 
-        .inp-group { position: relative; width: 100%; max-width: 300px; margin: 10px auto; }
-        .inp { background: #0d1117; border: 1px solid #30363d; color: white; padding: 15px; padding-left: 45px; border-radius: 12px; width: 100%; font-size: 16px; }
-        .search-icon { position: absolute; left: 15px; top: 50%; transform: translateY(-50%); color: var(--text-dim); }
+        .inp-group { position: relative; width: 92%; margin: 12px auto; }
+        .inp { 
+            background: #010409; border: 1px solid #30363d; color: white; 
+            padding: 12px 12px 12px 40px; border-radius: 8px; width: 100%; font-size: 16px;
+            transition: border-color 0.2s;
+        }
+        .inp:focus { border-color: #58a6ff; }
+        .search-icon { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); opacity: 0.5; }
 
-        #user-list, .settings-list { flex: 1; overflow-y: auto; padding: 15px; }
-        .user-card { display: flex; align-items: center; padding: 15px; background: var(--panel); border-radius: 14px; margin-bottom: 8px; cursor: pointer; border: 1px solid #30363d; }
+        #user-list { flex: 1; overflow-y: auto; padding: 0 15px; }
+        .user-card { 
+            display: flex; align-items: center; padding: 12px; background: var(--panel); 
+            border-radius: 8px; margin-bottom: 8px; cursor: pointer; border: 1px solid transparent;
+            transition: 0.2s;
+        }
+        .user-card:active { background: #1c2128; border-color: #30363d; }
+
+        #chat-area { flex: 1; overflow-y: auto; padding: 15px; display: flex; flex-direction: column; gap: 6px; background: #0d1117; }
+        .msg { 
+            max-width: 85%; padding: 10px 14px; border-radius: 12px; font-size: 15px; 
+            line-height: 1.4; word-wrap: break-word; position: relative;
+            animation: fadeIn 0.2s ease;
+        }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
         
-        .setting-item { display: flex; justify-content: space-between; align-items: center; padding: 18px; background: var(--panel); border-radius: 14px; margin-bottom: 10px; border: 1px solid #30363d; }
-
-        #chat-area { flex: 1; overflow-y: auto; padding: 15px; display: flex; flex-direction: column; gap: 8px; }
-        .msg { max-width: 80%; padding: 12px; border-radius: 18px; font-size: 16px; }
-        .sent { align-self: flex-end; background: var(--my-msg); }
-        .received { align-self: flex-start; background: var(--other-msg); }
+        .sent { align-self: flex-end; background: var(--my-msg); border: 1px solid #3fb95044; }
+        .received { align-self: flex-start; background: var(--other-msg); border: 1px solid #30363d; }
         
-        .input-bar { padding: 10px; background: var(--panel); display: flex; gap: 10px; padding-bottom: calc(10px + env(safe-area-inset-bottom)); }
-        .input-bar input { flex: 1; background: #0d1117; border: 1px solid #30363d; color: white; padding: 12px; border-radius: 20px; }
+        .typing-indicator { font-size: 12px; color: var(--accent); margin-left: 15px; height: 15px; visibility: hidden; }
+
+        .input-bar { 
+            padding: 12px; background: var(--panel); display: flex; gap: 8px;
+            padding-bottom: calc(12px + env(safe-area-inset-bottom));
+            border-top: 1px solid #30363d;
+        }
+        .input-bar input { flex: 1; background: #010409; border: 1px solid #30363d; color: white; padding: 10px 15px; border-radius: 20px; font-size: 16px; }
     </style>
 </head>
 <body>
 
-    <div id="screen-loading" class="screen active"><div class="centered"><h2>Cursed</h2></div></div>
+    <div id="screen-loading" class="screen active"><div class="centered"><h2 style="letter-spacing:2px">CURSED</h2></div></div>
 
     <div id="screen-nick" class="screen">
         <div class="centered">
-            <h1>Cursed</h1>
-            <input type="text" id="new-nick" class="inp" style="padding-left:15px" placeholder="Придумай @никнейм">
-            <button class="btn" onclick="saveNickname()">Войти</button>
+            <h2>Создать профиль</h2>
+            <input type="text" id="new-nick" class="inp" style="padding-left:15px" placeholder="Ваш никнейм">
+            <button class="btn" onclick="saveNickname()">Начать сессию</button>
+            <p style="font-size:12px; color:var(--text-dim); margin-top:20px">Сессия завершится при закрытии браузера</p>
         </div>
     </div>
 
     <div id="screen-main" class="screen">
         <header>
-            <b id="my-nick-display">@...</b>
-            <button onclick="showScreen('screen-settings')" style="margin-left:auto; background:none; border:none; font-size:20px;">⚙️</button>
+            <b id="my-nick-display" style="color:#58a6ff">@...</b>
+            <button onclick="showScreen('screen-settings')" style="margin-left:auto; background:none; border:none; font-size:18px">⚙️</button>
         </header>
         <div class="inp-group">
             <span class="search-icon">🔍</span>
-            <input type="text" class="inp" placeholder="Поиск @ника..." oninput="searchUsers(this.value)">
+            <input type="text" class="inp" placeholder="Поиск..." oninput="searchUsers(this.value)">
         </div>
         <div id="user-list"></div>
     </div>
 
-    <div id="screen-settings" class="screen">
-        <header>
-            <button onclick="showScreen('screen-main')" style="background:none; border:none; color:var(--accent); font-size:24px;">‹ Назад</button>
-            <b>Настройки</b>
-        </header>
-        <div class="settings-list">
-            <div class="setting-item">
-                <span>Приватность (скрыть онлайн)</span>
-                <input type="checkbox" id="priv-online">
-            </div>
-            <button class="btn btn-secondary" onclick="shareProfile()">Поделиться профилем</button>
-            <button class="btn btn-secondary" onclick="auth.signOut().then(()=>location.reload())">Выйти из системы</button>
-            <div style="margin-top: 40px;">
-                <button class="btn btn-danger" onclick="deleteAccount()">Удалить аккаунт навсегда</button>
-            </div>
-        </div>
-    </div>
-
     <div id="screen-chat" class="screen">
         <header>
-            <button onclick="showScreen('screen-main')" style="background:none; border:none; color:var(--accent); font-size:24px;">‹</button>
+            <button onclick="closeChat()" style="background:none; border:none; color:#58a6ff; font-size:24px">‹</button>
             <b id="chat-with-name">...</b>
         </header>
         <div id="chat-area"></div>
+        <div id="typing-status" class="typing-indicator">печатает...</div>
         <div class="input-bar">
-            <input type="text" id="m-input" placeholder="Сообщение...">
-            <button onclick="sendMessage()" style="background:var(--accent); border:none; color:white; border-radius:50%; width:44px; height:44px;">➤</button>
+            <input type="text" id="m-input" placeholder="Сообщение..." oninput="sendTyping()">
+            <button onclick="sendMessage()" style="background:none; border:none; color:var(--accent); font-size:24px">➤</button>
+        </div>
+    </div>
+
+    <div id="screen-settings" class="screen">
+        <header>
+            <button onclick="showScreen('screen-main')" style="background:none; border:none; color:#58a6ff; font-size:18px">‹ Назад</button>
+            <b>Аккаунт</b>
+        </header>
+        <div style="padding:20px">
+            <button class="btn btn-danger" style="width:100%" onclick="deleteAccount()">Удалить данные и выйти</button>
         </div>
     </div>
 
@@ -128,42 +137,39 @@
     const auth = firebase.auth();
     const db = firebase.database();
 
-    let myUsername = "";
+    // 1. БЕЗОПАСНОСТЬ СЕССИИ: Принудительный выход при закрытии/другом браузере
+    auth.setPersistence(firebase.auth.Auth.Persistence.SESSION);
 
     auth.onAuthStateChanged(user => {
         if (user) {
             db.ref('users/' + user.uid).once('value', snap => {
                 const data = snap.val();
                 if (data && data.username) {
-                    myUsername = data.username;
                     document.getElementById('my-nick-display').innerText = '@' + data.username;
                     showScreen('screen-main');
                 } else { showScreen('screen-nick'); }
             });
-        } else { auth.signInAnonymously().catch(e => alert(e.message)); }
+        } else { auth.signInAnonymously(); }
     });
 
     function saveNickname() {
-        let nick = document.getElementById('new-nick').value.trim().toLowerCase();
-        // Убираем @ если пользователь её ввел
-        nick = nick.replace(/^@/, '');
-        if (nick.length < 3) return alert("Минимум 3 символа");
+        let nick = document.getElementById('new-nick').value.trim().toLowerCase().replace(/^@/, '');
+        if (nick.length < 3 || nick.length > 15) return alert("Ник от 3 до 15 символов");
         
         db.ref('usernames/' + nick).once('value', snap => {
             if (snap.exists()) return alert("Занят!");
             const u = {};
-            u['users/' + auth.currentUser.uid] = { username: nick, uid: auth.currentUser.uid };
+            u['users/' + auth.currentUser.uid] = { username: nick, uid: auth.currentUser.uid, online: true };
             u['usernames/' + nick] = auth.currentUser.uid;
             db.ref().update(u).then(() => location.reload());
         });
     }
 
     function searchUsers(q) {
-        // Убираем @ из поиска, чтобы поиск работал и так и так
         let target = q.trim().toLowerCase().replace(/^@/, '');
-        if (target.length < 2) return;
+        if (target.length < 2) { document.getElementById('user-list').innerHTML = ''; return; }
         
-        db.ref('users').orderByChild('username').startAt(target).endAt(target + '\uf8ff').once('value', snap => {
+        db.ref('users').orderByChild('username').startAt(target).endAt(target + '\uf8ff').limitToFirst(10).once('value', snap => {
             const list = document.getElementById('user-list');
             list.innerHTML = '';
             snap.forEach(c => {
@@ -178,37 +184,20 @@
         });
     }
 
-    function shareProfile() {
-        const text = `Привет! Добавь меня в Cursed Messenger: @${myUsername}\nСсылка: ${window.location.href}`;
-        if (navigator.share) {
-            navigator.share({ title: 'Cursed Messenger', text: text });
-        } else {
-            alert("Скопировано: " + text);
-        }
-    }
-
-    function deleteAccount() {
-        if (confirm("Внимание! Ваш аккаунт и никнейм будут удалены навсегда. Продолжить?")) {
-            const uid = auth.currentUser.uid;
-            db.ref('users/' + uid).once('value', snap => {
-                const nick = snap.val().username;
-                db.ref('usernames/' + nick).remove();
-                db.ref('users/' + uid).remove();
-                auth.currentUser.delete().then(() => location.reload());
-            });
-        }
-    }
-
-    // Чат и навигация (стандартная логика)
     let currentChatId = null;
+    let typingTimeout;
+
     function openChat(tid, tname) {
         currentChatId = auth.currentUser.uid < tid ? auth.currentUser.uid+'_'+tid : tid+'_'+auth.currentUser.uid;
         document.getElementById('chat-with-name').innerText = '@' + tname;
         showScreen('screen-chat');
+        
         const area = document.getElementById('chat-area');
-        db.ref('chats/' + currentChatId).off();
         area.innerHTML = '';
-        db.ref('chats/' + currentChatId).on('child_added', snap => {
+
+        // Обновление в реальном времени
+        db.ref('chats/' + currentChatId).off();
+        db.ref('chats/' + currentChatId).limitToLast(50).on('child_added', snap => {
             const m = snap.val();
             const div = document.createElement('div');
             div.className = `msg ${m.s === auth.currentUser.uid ? 'sent' : 'received'}`;
@@ -216,13 +205,50 @@
             area.appendChild(div);
             area.scrollTop = area.scrollHeight;
         });
+
+        // Слушатель печатания
+        db.ref('typing/' + currentChatId + '/' + tid).on('value', snap => {
+            document.getElementById('typing-status').style.visibility = snap.val() ? 'visible' : 'hidden';
+        });
+    }
+
+    function sendTyping() {
+        if (!currentChatId) return;
+        db.ref('typing/' + currentChatId + '/' + auth.currentUser.uid).set(true);
+        clearTimeout(typingTimeout);
+        typingTimeout = setTimeout(() => {
+            db.ref('typing/' + currentChatId + '/' + auth.currentUser.uid).set(false);
+        }, 2000);
     }
 
     function sendMessage() {
         const i = document.getElementById('m-input');
-        if (i.value.trim() && currentChatId) {
-            db.ref('chats/' + currentChatId).push({ s: auth.currentUser.uid, t: i.value.trim() });
+        const text = i.value.trim();
+        // БЕЗОПАСНОСТЬ: Проверка на пустые сообщения на уровне кода
+        if (text && currentChatId) {
+            db.ref('chats/' + currentChatId).push({ 
+                s: auth.currentUser.uid, 
+                t: text,
+                time: firebase.database.ServerValue.TIMESTAMP 
+            });
             i.value = '';
+            db.ref('typing/' + currentChatId + '/' + auth.currentUser.uid).set(false);
+        }
+    }
+
+    function closeChat() {
+        if (currentChatId) db.ref('chats/' + currentChatId).off();
+        showScreen('screen-main');
+    }
+
+    function deleteAccount() {
+        if (confirm("Удалить аккаунт навсегда?")) {
+            const uid = auth.currentUser.uid;
+            db.ref('users/' + uid).once('value', snap => {
+                if (snap.exists()) db.ref('usernames/' + snap.val().username).remove();
+                db.ref('users/' + uid).remove();
+                auth.signOut().then(() => location.reload());
+            });
         }
     }
 
