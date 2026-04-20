@@ -10,140 +10,205 @@
     <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
     
     <style>
-        :root { --bg: #0b0d10; --panel: #161b22; --accent: #0084ff; --text: #f0f6fc; --my-msg: #0084ff; --other-msg: #21262d; }
+        :root {
+            --bg: #0b0d10;
+            --panel: #161b22;
+            --accent: #0084ff;
+            --text: #f0f6fc;
+            --text-dim: #8b949e;
+            --my-msg: #0084ff;
+            --other-msg: #21262d;
+        }
+
         * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; outline: none; }
-        body, html { height: 100%; margin: 0; background: var(--bg); color: var(--text); font-family: sans-serif; overflow: hidden; }
+        
+        body, html { 
+            height: 100%; margin: 0; padding: 0; 
+            background: var(--bg); color: var(--text); 
+            font-family: -apple-system, sans-serif;
+            overflow: hidden;
+        }
+
         .screen { display: none; height: 100%; flex-direction: column; }
         .active { display: flex; }
-        header { padding: 15px; background: var(--panel); display: flex; align-items: center; border-bottom: 1px solid #30363d; }
-        .centered { flex: 1; display: flex; flex-direction: column; justify-content: center; align-items: center; padding: 20px; text-align: center; }
-        .btn { background: var(--accent); color: white; border: none; padding: 15px; border-radius: 12px; font-weight: bold; width: 100%; max-width: 300px; cursor: pointer; margin-top: 10px; }
-        .inp { background: #0d1117; border: 1px solid #30363d; color: white; padding: 15px; border-radius: 12px; width: 100%; max-width: 300px; margin-bottom: 10px; }
+
+        header {
+            padding: 15px 20px;
+            background: var(--panel);
+            display: flex; align-items: center;
+            border-bottom: 1px solid #30363d;
+        }
+
+        .centered { flex: 1; display: flex; flex-direction: column; justify-content: center; align-items: center; padding: 30px; text-align: center; }
+        
+        .btn { 
+            background: var(--accent); color: white; border: none; 
+            padding: 16px; border-radius: 12px; font-weight: bold; cursor: pointer;
+            width: 100%; max-width: 300px; font-size: 16px; margin-top: 10px;
+        }
+
+        .inp { 
+            background: #0d1117; border: 1px solid #30363d; color: white; 
+            padding: 15px; border-radius: 12px; width: 100%; max-width: 300px;
+            margin-bottom: 10px; font-size: 16px;
+        }
+
         #user-list { flex: 1; overflow-y: auto; padding: 10px; }
-        .user-card { display: flex; align-items: center; gap: 12px; padding: 15px; background: var(--panel); border-radius: 14px; margin-bottom: 8px; cursor: pointer; border: 1px solid #30363d; }
+        .user-card { 
+            display: flex; align-items: center; padding: 15px; 
+            background: var(--panel); border-radius: 14px; margin-bottom: 8px;
+            cursor: pointer; border: 1px solid #30363d;
+        }
+
         #chat-area { flex: 1; overflow-y: auto; padding: 15px; display: flex; flex-direction: column; gap: 8px; }
         .msg { max-width: 80%; padding: 12px 16px; border-radius: 18px; font-size: 16px; word-wrap: break-word; }
-        .sent { align-self: flex-end; background: var(--my-msg); border-bottom-right-radius: 4px; }
+        .sent { align-self: flex-end; background: var(--my-msg); color: white; border-bottom-right-radius: 4px; }
         .received { align-self: flex-start; background: var(--other-msg); border-bottom-left-radius: 4px; }
-        .input-bar { padding: 10px; background: var(--panel); display: flex; gap: 10px; padding-bottom: calc(10px + env(safe-area-inset-bottom)); }
-        .input-bar input { flex: 1; background: #0d1117; border: 1px solid #30363d; color: white; padding: 12px; border-radius: 20px; font-size: 16px; }
+        
+        .input-bar { 
+            padding: 10px; background: var(--panel); display: flex; gap: 10px;
+            padding-bottom: calc(10px + env(safe-area-inset-bottom));
+        }
+        .input-bar input { flex: 1; background: #0d1117; border: 1px solid #30363d; color: white; padding: 12px; border-radius: 20px; }
     </style>
 </head>
 <body>
 
-    <div id="loader" class="screen active"><div class="centered"><h2>Cursed Messenger...</h2></div></div>
+    <div id="screen-loading" class="screen active">
+        <div class="centered"><h2>Cursed Messenger</h2><p>Подключение к системе...</p></div>
+    </div>
 
-    <div id="nick-screen" class="screen">
+    <div id="screen-nick" class="screen">
         <div class="centered">
             <h1>Cursed</h1>
-            <input type="text" id="new-nick" class="inp" placeholder="Твой @никнейм">
-            <button class="btn" onclick="saveNickname()">Войти</button>
+            <p style="color: var(--text-dim);">Придумай свой уникальный @никнейм</p>
+            <input type="text" id="new-nick" class="inp" placeholder="@nickname">
+            <button class="btn" onclick="saveNickname()">Начать общение</button>
         </div>
     </div>
 
-    <div id="main-screen" class="screen">
+    <div id="screen-main" class="screen">
         <header>
-            <b id="my-nick-display">@...</b>
-            <button onclick="auth.signOut().then(()=>location.reload())" style="margin-left:auto; color:#ff4d4d; background:none; border:none; font-weight:bold;">Выход</button>
+            <b id="my-nick-display" style="font-size: 18px;">@...</b>
+            <button onclick="auth.signOut().then(()=>location.reload())" style="margin-left: auto; color: #ff4d4d; background:none; border:none; font-weight:bold;">Выход</button>
         </header>
-        <div style="padding:10px;"><input type="text" class="inp" style="max-width:100%" placeholder="Поиск @ника..." oninput="searchUsers(this.value)"></div>
+        <div style="padding: 10px;">
+            <input type="text" class="inp" style="max-width:100%; margin:0;" placeholder="Поиск по @нику..." oninput="searchUsers(this.value)">
+        </div>
         <div id="user-list"></div>
     </div>
 
-    <div id="chat-screen" class="screen">
-        <header><button onclick="showScreen('main-screen')" style="background:none; border:none; color:var(--accent); font-size:28px; margin-right:15px;">‹</button><b id="chat-with-name">...</b></header>
+    <div id="screen-chat" class="screen">
+        <header>
+            <button onclick="showScreen('screen-main')" style="background:none; border:none; color:var(--accent); font-size:28px; margin-right:15px;">‹</button>
+            <b id="chat-with-name">...</b>
+        </header>
         <div id="chat-area"></div>
-        <div class="input-bar"><input type="text" id="m-input" placeholder="Сообщение..."><button onclick="sendMessage()" style="background:var(--accent); border:none; color:white; border-radius:50%; width:44px; height:44px;">➤</button></div>
+        <div class="input-bar">
+            <input type="text" id="m-input" placeholder="Сообщение...">
+            <button onclick="sendMessage()" style="background:var(--accent); border:none; color:white; border-radius:50%; width:44px; height:44px;">➤</button>
+        </div>
     </div>
 
 <script>
-    // КОНФИГ С КЛЮЧОМ ИЗ ТВОИХ СКРИНШОТОВ (ПРОВЕРЕНО)
+    // Твой конфиг ТОЧЬ-В-ТОЧЬ из текста
     const firebaseConfig = {
-        apiKey: "AIzaSyDaAuZrX4g9TNum0N9CN9EPDjcq4Lwy0ro", 
-        authDomain: "cursed-e62a0.firebaseapp.com",
-        databaseURL: "https://cursed-e62a0-default-rtdb.firebaseio.com",
-        projectId: "cursed-e62a0",
-        storageBucket: "cursed-e62a0.firebasestorage.app",
-        messagingSenderId: "674641421900",
-        appId: "1:674641421900:web:498425306cffede603f6e9"
+      apiKey: "AIzaSyDaAuZrX4g9TNum0W9cN9EPOjcq4Lwy0ro",
+      authDomain: "cursed-e62a0.firebaseapp.com",
+      databaseURL: "https://cursed-e62a0-default-rtdb.firebaseio.com",
+      projectId: "cursed-e62a0",
+      storageBucket: "cursed-e62a0.firebasestorage.app",
+      messagingSenderId: "674641421900",
+      appId: "1:674641421900:web:498425306cffede603f6e9",
+      measurementId: "G-TCN3KKJ94M"
     };
 
+    // Инициализация
     firebase.initializeApp(firebaseConfig);
     const auth = firebase.auth();
     const db = firebase.database();
 
-    // Анонимная авторизация
+    // Логика входа
     auth.onAuthStateChanged(user => {
         if (user) {
             db.ref('users/' + user.uid).once('value', snap => {
-                if (snap.exists() && snap.val().username) {
-                    document.getElementById('my-nick-display').innerText = '@' + snap.val().username;
-                    showScreen('main-screen');
+                const data = snap.val();
+                if (data && data.username) {
+                    document.getElementById('my-nick-display').innerText = '@' + data.username;
+                    showScreen('screen-main');
                 } else {
-                    showScreen('nick-screen');
+                    showScreen('screen-nick');
                 }
             });
         } else {
+            // Анонимный вход без лишних кнопок
             auth.signInAnonymously().catch(e => {
-                console.error(e);
-                alert("Ошибка ключа: " + e.message);
+                alert("Ошибка ключа Firebase: " + e.message);
             });
         }
     });
 
     function saveNickname() {
         const nick = document.getElementById('new-nick').value.trim().toLowerCase();
-        if (nick.length < 3) return alert("Ник от 3 символов!");
+        if (nick.length < 3) return alert("Ник должен быть не короче 3 символов!");
         
         db.ref('usernames/' + nick).once('value', snap => {
-            if (snap.exists()) return alert("Занят!");
-            const u = {};
-            u['users/' + auth.currentUser.uid] = { username: nick, uid: auth.currentUser.uid };
-            u['usernames/' + nick] = auth.currentUser.uid;
-            db.ref().update(u).then(() => location.reload());
+            if (snap.exists()) {
+                alert("Этот ник уже занят!");
+            } else {
+                const u = {};
+                u['users/' + auth.currentUser.uid] = { username: nick, uid: auth.currentUser.uid };
+                u['usernames/' + nick] = auth.currentUser.uid;
+                db.ref().update(u).then(() => location.reload());
+            }
         });
     }
 
     function searchUsers(q) {
         if (!q.startsWith('@') || q.length < 3) return;
         const target = q.replace('@', '').toLowerCase();
+        
         db.ref('users').orderByChild('username').startAt(target).endAt(target + '\uf8ff').once('value', snap => {
             const list = document.getElementById('user-list');
             list.innerHTML = '';
-            snap.forEach(c => {
-                const u = c.val();
+            snap.forEach(child => {
+                const u = child.val();
                 if (u.uid === auth.currentUser.uid) return;
-                const div = document.createElement('div');
-                div.className = 'user-card';
-                div.onclick = () => openChat(u.uid, u.username);
-                div.innerHTML = `<b>@${u.username}</b>`;
-                list.appendChild(div);
+                const card = document.createElement('div');
+                card.className = 'user-card';
+                card.onclick = () => openChat(u.uid, u.username);
+                card.innerHTML = `<b>@${u.username}</b>`;
+                list.appendChild(card);
             });
         });
     }
 
-    let currentChat = null;
+    let currentChatId = null;
     function openChat(tid, tname) {
-        currentChat = auth.currentUser.uid < tid ? auth.currentUser.uid+'_'+tid : tid+'_'+auth.currentUser.uid;
+        currentChatId = auth.currentUser.uid < tid ? auth.currentUser.uid+'_'+tid : tid+'_'+auth.currentUser.uid;
         document.getElementById('chat-with-name').innerText = '@' + tname;
-        showScreen('chat-screen');
+        showScreen('screen-chat');
         const area = document.getElementById('chat-area');
-        db.ref('chats/' + currentChat).off();
+        db.ref('chats/' + currentChatId).off();
         area.innerHTML = '';
-        db.ref('chats/' + currentChat).on('child_added', snap => {
+        db.ref('chats/' + currentChatId).on('child_added', snap => {
             const m = snap.val();
-            const d = document.createElement('div');
-            d.className = `msg ${m.s === auth.currentUser.uid ? 'sent' : 'received'}`;
-            d.textContent = m.t;
-            area.appendChild(d);
+            const div = document.createElement('div');
+            div.className = `msg ${m.s === auth.currentUser.uid ? 'sent' : 'received'}`;
+            div.textContent = m.t;
+            area.appendChild(div);
             area.scrollTop = area.scrollHeight;
         });
     }
 
     function sendMessage() {
         const i = document.getElementById('m-input');
-        if (i.value.trim() && currentChat) {
-            db.ref('chats/' + currentChat).push({ s: auth.currentUser.uid, t: i.value.trim() });
+        if (i.value.trim() && currentChatId) {
+            db.ref('chats/' + currentChatId).push({
+                s: auth.currentUser.uid,
+                t: i.value.trim(),
+                d: Date.now()
+            });
             i.value = '';
         }
     }
